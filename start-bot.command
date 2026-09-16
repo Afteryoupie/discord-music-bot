@@ -9,6 +9,10 @@ PID_FILE="$BOT_DIR/.bot.pid"
 NODE="$BOT_DIR/node/bin/node"
 
 # Fallback to system node if local binary not found
+if [ -d "$BOT_DIR/node/bin" ]; then
+  export PATH="$BOT_DIR/node/bin:$PATH"
+fi
+
 if [ ! -f "$NODE" ]; then
   NODE="node"
 fi
@@ -71,12 +75,12 @@ fi
 echo ""
 
 # ── Auto-update Safe NPM Packages ──────────────────────────────
-echo "🔄 檢查安全套件更新 (yt-search, dotenv, better-sqlite3)..."
-npm update yt-search dotenv better-sqlite3 --prefix "$BOT_DIR" --silent 2>/dev/null || true
+echo "🔄 檢查安全套件更新 (yt-search, better-sqlite3)..."
+npm update yt-search better-sqlite3 --prefix "$BOT_DIR" --silent 2>/dev/null || true
 echo ""
 
 cd "$BOT_DIR"
-"$NODE" src/index.js &
+"$NODE" --env-file="$BOT_DIR/.env" src/index.js &
 BOT_PID=$!
 echo $BOT_PID > "$PID_FILE"
 

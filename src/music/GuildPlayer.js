@@ -14,7 +14,7 @@ const {
   entersState,
   NoSubscriberBehavior,
 } = require('@discordjs/voice');
-const { createAudioPipeline, prewarmPipeline, extractVideoId } = require('./audioPipeline');
+const { createAudioPipeline } = require('./audioPipeline');
 const db = require('../database/DbManager');
 const { createPlayingEmbed, getPlayerButtons } = require('../utils/embedGenerator');
 
@@ -54,14 +54,8 @@ class GuildPlayer {
     /** @type {boolean} Radio mode: auto-plays from history when queue is empty */
     this.isRadioMode = false;
 
-    /** @type {string | null} Last played video ID for recommendations */
-    this.lastPlayedId = null;
-
     /** @type {NodeJS.Timeout | null} Timer for history recording */
     this._historyTimer = null;
-
-    /** @type {number} Max limit for playlist import */
-    this.playlistLimit = db.getPlaylistLimit(this.guildId);
 
     /** @type {import('discord.js').Message | null} Track the last sent dashboard message for cleanup */
     this.lastEmbedMessage = null;
@@ -167,17 +161,13 @@ class GuildPlayer {
    */
   enqueue(song) {
     this._clearIdleTimer();
+    this.queue.push(song);
 
     if (this.nowPlaying === null && this.player.state.status === AudioPlayerStatus.Idle) {
-      // Nothing playing → play immediately
-      this.queue.push(song);
       this.playNext();
       return 'playing';
-    } else {
-      // Something is playing → add to queue
-      this.queue.push(song);
-      return 'queued';
     }
+    return 'queued';
   }
 
   /**
@@ -200,9 +190,6 @@ class GuildPlayer {
     const song = this.queue.shift();
     this.nowPlaying = song;
 
-    // Track video ID for history and recommendations
-    this.lastPlayedId = extractVideoId(song.url);
-
     console.log(`[${this.guildId}] Playing: ${song.title} (${song.url})`);
 
     try {
@@ -211,16 +198,8 @@ class GuildPlayer {
         db.recordHistory(this.guildId, song);
       }, 30000);
 
-      // Use prewarmed pipeline if available (started early in play.js to reduce cold-start delay)
-      let stream, cleanup;
-      if (song.prewarm && song.prewarm.url === song.url) {
-        console.log(`[${this.guildId}] Using prewarmed pipeline for: ${song.title}`);
-        ({ stream, cleanup } = song.prewarm);
-        delete song.prewarm; // free reference
-      } else {
-        console.log(`[${this.guildId}] No prewarm — creating pipeline now for: ${song.title}`);
-        ({ stream, cleanup } = createAudioPipeline(song.url));
-      }
+      console.log(`[${this.guildId}] Creating pipeline for: ${song.title}`);
+      const { stream, cleanup } = createAudioPipeline(song.url);
       this._pipelineCleanup = cleanup;
 
       const resource = createAudioResource(stream, {
@@ -229,12 +208,6 @@ class GuildPlayer {
       });
 
       this.player.play(resource);
-
-      // Prewarm the next song in queue so skip is instant (no cold-start delay)
-      // Only if it hasn't been prewarmed already (e.g. by /play)
-      if (this.queue.length > 0 && !this.queue[0].prewarm) {
-        this.queue[0].prewarm = prewarmPipeline(this.queue[0].url);
-      }
 
       // Notify text channel - Stick the dashboard at bottom after any transitions
       if (this.textChannel) {
@@ -392,13 +365,6 @@ class GuildPlayer {
   // ─── Internal Helpers ─────────────────────────────────────────
 
   _reset() {
-    // Clean up any prewarmed pipelines still sitting in the queue
-    for (const song of this.queue) {
-      if (song.prewarm) {
-        try { song.prewarm.cleanup(); } catch {}
-        delete song.prewarm;
-      }
-    }
     this.queue = [];
     this.nowPlaying = null;
     this.connection = null;

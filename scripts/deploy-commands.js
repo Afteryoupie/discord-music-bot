@@ -8,8 +8,6 @@
  *   node scripts/deploy-commands.js
  */
 
-require('dotenv').config({ path: require('path').join(__dirname, '..', 'setting.env') });
-
 const { REST, Routes } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +15,7 @@ const path = require('path');
 const { DISCORD_TOKEN, CLIENT_ID } = process.env;
 
 if (!DISCORD_TOKEN || !CLIENT_ID) {
-  console.error('Please set DISCORD_TOKEN and CLIENT_ID in setting.env');
+  console.error('Please set DISCORD_TOKEN and CLIENT_ID in .env');
   process.exit(1);
 }
 

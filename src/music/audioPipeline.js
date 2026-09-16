@@ -5,7 +5,7 @@
  * Provides a PCM audio stream for Discord voice playback.
  */
 
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
@@ -180,57 +180,20 @@ async function getVideoMetadata(videoUrl) {
       '--cache-dir', YTDLP_CACHE,
       '--no-playlist',
       '--socket-timeout', '10',
-      ...getCookieArgs(),           // also pass cookies in fallback path
+      ...getCookieArgs(),
       '--print', '%(title)s|%(duration_string)s',
       videoUrl,
     ];
 
-    const child = spawn(YTDLP_PATH, args);
-    let stdout = '';
-    let stderr = '';
-
-    child.stdout.on('data', data => stdout += data.toString());
-    child.stderr.on('data', data => stderr += data.toString());
-
-    const timeout = setTimeout(() => {
-      child.kill();
-      console.error('[yt-dlp metadata timeout]');
-      resolve(null);
-    }, 15000);
-
-    child.on('close', (code) => {
-      clearTimeout(timeout);
-      if (code !== 0) {
-        if (stderr.trim()) console.error('[yt-dlp metadata error]', stderr.trim());
+    execFile(YTDLP_PATH, args, { timeout: 15000 }, (err, stdout, stderr) => {
+      if (err) {
+        if (stderr && stderr.trim()) console.error('[yt-dlp metadata error]', stderr.trim());
         return resolve(null);
       }
       const parts = stdout.trim().split('|');
-      if (parts.length >= 2) {
-        resolve({ title: parts[0], duration: parts[1] });
-      } else {
-        resolve({ title: parts[0] || 'Unknown', duration: '?' });
-      }
-    });
-
-    child.on('error', (err) => {
-      clearTimeout(timeout);
-      console.error('[yt-dlp metadata spawn error]', err.message);
-      resolve(null);
+      resolve(parts.length >= 2 ? { title: parts[0], duration: parts[1] } : { title: parts[0] || 'Unknown', duration: '?' });
     });
   });
 }
 
-/**
- * Prewarmed pipeline: starts yt-dlp + ffmpeg immediately so data is already
- * buffering by the time the player actually calls play().
- *
- * Returns an object: { stream, cleanup, url }
- * Pass this directly to GuildPlayer.enqueue() as `song.prewarm`.
- */
-function prewarmPipeline(videoUrl) {
-  console.log(`[prewarm] Starting pipeline early for ${videoUrl}`);
-  const pipeline = createAudioPipeline(videoUrl);
-  return { ...pipeline, url: videoUrl };
-}
-
-module.exports = { isYouTubeURL, extractVideoId, createAudioPipeline, prewarmPipeline, getVideoMetadata };
+module.exports = { isYouTubeURL, extractVideoId, createAudioPipeline, getVideoMetadata };

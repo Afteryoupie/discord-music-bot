@@ -147,5 +147,4 @@ module.exports = {
   createQueueEmbed,
   createErrorEmbed,
   getPlayerButtons,
-  COLORS,
 };

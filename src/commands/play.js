@@ -10,14 +10,13 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { joinVoiceChannel, VoiceConnectionStatus, entersState } = require('@discordjs/voice');
 const yts = require('yt-search');
-const { isYouTubeURL, getVideoMetadata, prewarmPipeline } = require('../music/audioPipeline');
+const { isYouTubeURL, getVideoMetadata } = require('../music/audioPipeline');
 const { getOrCreate } = require('../music/GuildPlayer');
 const { fetchPlaylist, isPlaylist } = require('../music/playlistHelper');
 const {
   createPlayingEmbed,
   createPlaylistAddedEmbed,
   createErrorEmbed,
-  getPlayerButtons,
 } = require('../utils/embedGenerator');
 
 module.exports = {
@@ -86,8 +85,9 @@ module.exports = {
           return interaction.editReply({ embeds: [createErrorEmbed('無法讀取該播放清單。請確認播放清單是公開的。')] });
         }
 
-        const limited = items.slice(0, gp.playlistLimit);
-        const truncated = items.length > gp.playlistLimit ? gp.playlistLimit : false;
+        const playlistLimit = parseInt(process.env.PLAYLIST_LIMIT, 10) || 50;
+        const limited = items.slice(0, playlistLimit);
+        const truncated = items.length > playlistLimit ? playlistLimit : false;
 
         limited.forEach(s => {
           gp.enqueue({ title: s.title, url: s.url, duration: '?', requestedBy });
@@ -125,16 +125,6 @@ module.exports = {
       }
 
       const song = { title: videoTitle, url: videoUrl, duration: videoDuration, requestedBy };
-
-      // Prewarm: start yt-dlp + ffmpeg NOW only when this song will play immediately.
-      // Queued songs should NOT prewarm here — they waste resources and cause
-      // the "[prewarm] Starting pipeline early" spam seen in logs.
-      // GuildPlayer.playNext() handles the pipeline at the right time.
-      const willPlayNow = !gp.nowPlaying;
-      if (willPlayNow) {
-        song.prewarm = prewarmPipeline(videoUrl);
-      }
-
       const enqueueResult = gp.enqueue(song);
 
       const pos = enqueueResult === 'playing' ? 1 : gp.queue.length;

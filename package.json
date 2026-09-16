@@ -4,9 +4,9 @@
   "description": "Discord Music Bot - Phase 2 Queue System",
   "main": "src/index.js",
   "scripts": {
-    "start": "node src/index.js",
-    "deploy": "node scripts/deploy-commands.js",
-    "dev": "node --watch src/index.js"
+    "start": "node --env-file=.env src/index.js",
+    "deploy": "node --env-file=.env scripts/deploy-commands.js",
+    "dev": "node --watch --env-file=.env src/index.js"
   },
   "keywords": [
     "discord",
@@ -21,8 +21,6 @@
     "@discordjs/voice": "^0.19.2",
     "better-sqlite3": "^12.8.0",
     "discord.js": "^14.26.2",
-    "dotenv": "^16.4.5",
-    "ffmpeg-static": "^5.2.0",
     "yt-search": "^2.13.1"
   }
 }

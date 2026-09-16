@@ -1,43 +1,54 @@
 # 🎵 TARS 音樂機器人
 
-一個輕量級的 Discord 音樂機器人，基於 Node.js 開發，可直接將 YouTube 音訊串流到語音頻道。
-
-**繁體中文** | [English](./README.en.md)
+一個輕量、高效且功能完善的 Discord 音樂機器人，基於 Node.js 20+ 開發。直接將 YouTube 音訊以高音質原生串流到語音頻道，具備豐富的互動式控制按鈕面板、智慧電台模式與播放歷史管理。
 
 ---
 
 ## ✨ 功能特色
 
-- 🔗 支援 YouTube 網址直接播放
-- 🔍 支援關鍵字搜尋 YouTube
-- 📋 支援完整的播放清單 (Queue) 系統、自動輪播與狀態管理（Phase 2）
-- ⚡ 透過 `yt-dlp` + `ffmpeg` 管道實現快速串流
-- 🌐 支援多個 Discord 伺服器獨立狀態（全域 Slash Commands）
-- 🛡️ 完善的錯誤處理及斷線防護機制
+- 🔗 **多種來源播放**：支援 YouTube 單曲網址、關鍵字搜尋，以及一鍵匯入完整 YouTube 播放清單（Playlist）。
+- 🎛️ **置底互動控制卡片**：播放時自動在頻道發送控制面板（暫停/繼續、跳過、隨機洗牌、智慧電台、查看清單），點擊按鈕即可操作，無需反覆打字。
+- 📻 **智慧電台模式 (`/radio`)**：當佇列歌曲播放完畢時，自動從該伺服器的歷史記錄中隨機挑選曲目續播，派對音樂不中斷。
+- 📜 **播放歷史紀錄 (`/history`)**：透過本地 SQLite 記錄各伺服器播放過的歌曲與點歌者，離線重啟資料不遺失。
+- ⚡ **原生音訊串流管線**：使用 `yt-dlp` 搭配 `ffmpeg (libopus)` 直接編碼為 Discord 原生 Ogg Opus 格式，延遲極低且無二次編碼耗損。
+- 🍃 **極致輕量與精簡架構**：採用 Node.js 20+ 內建 `--env-file` 與標準函式庫，移除所有冗餘依賴與背景阻塞行程。
+- ⏰ **自動省電防呆離線**：清單播畢閒置 3 分鐘，或語音頻道內無任何真人（全為機器人或已全數離開）達 3 分鐘，自動斷線離開釋放資源。
+- 🖱️ **macOS 雙擊啟動腳本**：提供 `start-bot.command`，在 Finder 雙擊即可一鍵開關機器人，自動適配本機環境。
+
+---
 
 ## 🛠️ 技術棧
 
-| 組件 | 版本 |
-|------|------|
-| Node.js | 20.18.3+ |
-| discord.js | 14.x |
-| @discordjs/voice | 0.19.x |
-| yt-dlp | 最新版 |
-| ffmpeg | 最新版 |
-| yt-search | 2.x |
+| 組件 | 版本需求 | 用途 |
+|------|---------|------|
+| **Node.js** | 20.18.3+ | 主運行環境（支援原生 `--env-file`） |
+| **discord.js** | 14.x | Discord API 與 Slash Commands 交互 |
+| **@discordjs/voice** | 0.19.x | Discord 語音通訊協定核心 |
+| **better-sqlite3** | 12.x | 本地伺服器播放歷史持久化儲存 |
+| **yt-dlp** | 最新版 | YouTube 音訊流提取與歌單解析 |
+| **ffmpeg** | 最新版 (支援 libopus) | 即時音訊轉碼處理 |
+| **yt-search** | 2.x | YouTube 關鍵字快速搜尋 |
+
+---
 
 ## 📋 環境需求
 
-執行機器人前，請確認已安裝以下軟體：
+在執行機器人之前，請確認系統已具備以下環境：
 
-- **Node.js** v20.18.3 或更高版本
-- **yt-dlp** → `brew install yt-dlp`
-- **ffmpeg** → `brew install ffmpeg`
-- 一個 **Discord Bot Token**（從 [Discord 開發者平台](https://discord.com/developers/applications) 取得）
+1. **Node.js** v20.18.3 或更高版本
+2. **yt-dlp**：
+   - macOS: `brew install yt-dlp`
+   - Linux: 參考官方安裝指令
+3. **ffmpeg**：
+   - macOS: `brew install ffmpeg`
+   - Linux: `sudo apt-get install ffmpeg`
+4. 一組 **Discord Bot Token** 與 **Application Client ID**（至 [Discord Developer Portal](https://discord.com/developers/applications) 建立與取得）
+
+---
 
 ## 🚀 安裝與設定
 
-### 1. 克隆專案
+### 1. 下載專案
 
 ```bash
 git clone https://github.com/Afteryoupie/discord-music-bot.git
@@ -52,120 +63,145 @@ npm install
 
 ### 3. 設定環境變數
 
-複製範例設定檔並填入你的資訊：
+複製範例設定檔並填入設定：
 
 ```bash
-cp .env.example setting.env
+cp .env.example .env
 ```
 
-編輯 `setting.env`：
+編輯 `.env`：
 
 ```env
 DISCORD_TOKEN=你的機器人Token
 CLIENT_ID=你的應用程式ID
-GUILD_ID=你的測試伺服器ID
+
+# 選填設定：
+# PLAYLIST_LIMIT=50           # 單次匯入歌單的最大曲目數量（預設 50）
+# FFMPEG_PATH=ffmpeg          # 自訂 ffmpeg 路徑（若未加入 PATH）
+# YTDLP_PATH=yt-dlp           # 自訂 yt-dlp 路徑（若未加入 PATH）
 ```
 
-| 變數 | 取得位置 |
-|------|---------|
-| `DISCORD_TOKEN` | [開發者平台](https://discord.com/developers/applications) → 你的應用程式 → Bot → Token |
-| `CLIENT_ID` | 開發者平台 → 你的應用程式 → General Information → Application ID |
-| `GUILD_ID` | 在 Discord 右鍵點擊伺服器 → 複製伺服器 ID（需先開啟開發者模式） |
+| 變數 | 說明與取得方式 |
+|------|----------------|
+| `DISCORD_TOKEN` | [Discord 開發者平台](https://discord.com/developers/applications) → 選擇應用程式 → Bot → Token |
+| `CLIENT_ID` | 開發者平台 → 選擇應用程式 → General Information → Application ID |
+| `PLAYLIST_LIMIT` | 單次匯入 YouTube 播放清單的上限，避免伺服器記憶體過度負載 |
 
-### 4. 部署 Slash Commands
+### 4. 註冊 Slash Commands
+
+初次使用或指令有更新時，執行此指令向 Discord 註冊全域斜線指令：
 
 ```bash
-node scripts/deploy-commands.js
+npm run deploy
 ```
 
-> 全域指令最長需等待 1 小時才會在所有伺服器生效。
+> 提示：全域 Slash Commands 最多可能需要等待約 1 小時在 Discord 所有伺服器生效。
 
-### 5. 啟動機器人
+---
 
-**開發模式：**
+## 🎮 啟動機器人
+
+### 方式 A：一般命令列（支援 macOS / Linux / Windows）
+
+- **正式啟動**：
+  ```bash
+  npm run start
+  ```
+- **開發偵錯模式（檔案變更自動重啟）**：
+  ```bash
+  npm run dev
+  ```
+
+### 方式 B：macOS 雙擊啟動腳本
+
+在 Finder 中直接雙擊專案目錄下的 **`start-bot.command`**：
+- 再次雙擊或關閉視窗即可安全停止 Bot。
+- 啟動時會自動檢查 `yt-dlp` 更新與安全模組狀態。
+
+### 方式 C：生產伺服器 24/7 背景運作 (PM2)
+
 ```bash
-node src/index.js
-```
-
-**正式環境 (24/7 運作)：**
-推薦使用 PM2 管理進程：
-```bash
-# 啟動並命名
+# 啟動並命名進程
 pm2 start npm --name "music-bot" -- run start
 
-# 設定每日凌晨 4 點自動重啟 (確保穩定性)
-pm2 restart music-bot --cron-restart="0 4 * * *"
+# 設定開機自啟動
+pm2 startup
 pm2 save
 ```
 
 ---
 
-## 🛠️ 日常維護
-我們準備了一份 [維護指令速查表](./CHEATSHEET.md)，包含：
-- 查看運行狀態與日誌
-- 手動重啟與更新
-- GitHub 同步流程
+## 🕹️ 指令一覽
 
-## 🎮 指令列表
+機器人共支援 10 個核心 Slash Commands：
 
-| 指令 | 說明 | 範例 |
-|------|------|------|
-| `/play` | 播放 YouTube 音樂（支援網址或關鍵字），並自動加入播放清單 | `/play song: 告白氣球` |
-| `/skip` | 跳過目前播放的歌曲 | `/skip` |
+| 指令 | 說明 | 使用範例 |
+|------|------|----------|
+| `/play <song>` | 播放音樂（支援 YouTube 單曲網址、播放清單網址或關鍵字搜尋） | `/play song: 告白氣球` 或貼上 YouTube 連結 |
 | `/pause` | 暫停目前播放的歌曲 | `/pause` |
 | `/resume` | 恢復播放已暫停的歌曲 | `/resume` |
-| `/queue` | 查看當前播放清單 | `/queue` |
-| `/nowplaying` | 顯示正在播放的歌曲資訊 | `/nowplaying` |
-| `/leave` | 讓機器人離開語音頻道並清空播放清單 | `/leave` |
+| `/skip` | 跳過目前播放的歌曲，自動播下一首 | `/skip` |
+| `/queue` | 查看當前佇列所有待播歌曲 | `/queue` |
+| `/nowplaying` | 顯示正在播放的歌曲資訊，並在頻道底部產生控制卡片 | `/nowplaying` |
+| `/shuffle` | 將目前佇列內的待播歌曲隨機洗牌打亂順序 | `/shuffle` |
+| `/radio` | 切換「智慧電台」模式（清單空了自動從本台播放歷史續播） | `/radio` |
+| `/history` | 查看本伺服器最近 15 筆播放歷史紀錄 | `/history` |
+| `/leave` | 讓機器人離開語音頻道並清空目前清單 | `/leave` |
+
+---
 
 ## 📁 專案結構
 
-```
+```text
 discord-music-bot/
 ├── src/
-│   ├── index.js              # 主程式入口
-│   ├── commands/
-│   │   ├── play.js           # /play 指令 (加入清單)
-│   │   ├── leave.js          # /leave 指令 (斷線清空)
-│   │   ├── skip.js           # /skip 指令
-│   │   ├── pause.js          # /pause 指令
-│   │   ├── resume.js         # /resume 指令
-│   │   ├── queue.js          # /queue 指令
-│   │   └── nowplaying.js     # /nowplaying 指令
+│   ├── index.js              # 主程式入口 (Client 登入、事件監聽、自動離線計時)
+│   ├── commands/             # 10 個斜線指令實現
+│   │   ├── history.js        # /history
+│   │   ├── leave.js          # /leave
+│   │   ├── nowplaying.js     # /nowplaying
+│   │   ├── pause.js          # /pause
+│   │   ├── play.js           # /play (單曲/歌單/搜尋)
+│   │   ├── queue.js          # /queue
+│   │   ├── radio.js          # /radio
+│   │   ├── resume.js         # /resume
+│   │   ├── shuffle.js        # /shuffle
+│   │   └── skip.js           # /skip
+│   ├── database/
+│   │   └── DbManager.js      # SQLite 播放歷史記錄持久化管理
 │   ├── handlers/
-│   │   └── commandHandler.js # 自動載入指令
-│   └── music/
-│       ├── audioPipeline.js  # yt-dlp + ffmpeg 音訊管道
-│       └── GuildPlayer.js    # 各伺服器的獨立播放狀態與清單管理器
+│   │   ├── buttonHandler.js  # 播放面板按鈕點擊事件處理
+│   │   └── commandHandler.js # 指令動態掃描與掛載
+│   ├── music/
+│   │   ├── audioPipeline.js  # yt-dlp + ffmpeg 音訊串流管線與 Metadata 獲取
+│   │   ├── GuildPlayer.js    # 伺服器播放狀態機、佇列與空頻道定時器
+│   │   └── playlistHelper.js # YouTube 歌單解析工具
+│   └── utils/
+│       └── embedGenerator.js # Discord Embed 與互動按鈕組件生成
 ├── scripts/
-│   └── deploy-commands.js    # 向 Discord 註冊 Slash Commands
-├── .env.example              # 環境變數範例
-├── package.json
-└── README.md
+│   └── deploy-commands.js    # 全域 Slash Commands 註冊腳本
+├── data/
+│   └── database.sqlite       # 本地 SQLite 資料庫檔案
+├── start-bot.command         # macOS 雙擊啟動腳本
+├── .env.example              # 環境變數範本
+├── package.json              # 專案套件配置
+└── README.md                 # 繁體中文說明文件
 ```
 
-## 🔧 運作原理
+---
 
-1. 使用者執行 `/play` 並輸入 YouTube 網址或關鍵字
-2. 若為關鍵字，`yt-search` 搜尋最相符的影片
-3. `yt-dlp` 提取音訊串流並管道輸出至 `ffmpeg`
-4. `ffmpeg` 將音訊轉換為 Discord 所需的 PCM 格式
-5. `@discordjs/voice` 將音訊串流到語音頻道
+## 🤖 邀請機器人至伺服器
 
-## ⚠️ 注意事項
+請先替換連結中的 `你的CLIENT_ID` 為你的 Application ID，貼入瀏覽器開啟：
 
-- **絕對不要 commit `setting.env`** — 它包含你的 Bot Token，已透過 `.gitignore` 排除。
-- 機器人需要先被**邀請加入你的伺服器**才能加入語音頻道。
-- 請確認機器人在語音頻道有 **連接** 和 **說話** 的權限。
-
-## 🤖 邀請機器人
-
-產生邀請連結（將 `你的CLIENT_ID` 替換為你的 Application ID）：
-
-```
+```text
 https://discord.com/oauth2/authorize?client_id=你的CLIENT_ID&permissions=36768768&scope=bot+applications.commands
 ```
 
-## 📄 授權
+> **重要權限檢查**：請確保機器人在你要加入的語音頻道中具有 **連接 (Connect)** 與 **說話 (Speak)** 的權限。
 
-MIT
+---
+
+## 📄 授權條款
+
+本專案採用 [MIT License](LICENSE) 授權。

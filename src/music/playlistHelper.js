@@ -5,7 +5,7 @@
  * Uses yt-dlp --flat-playlist for fast extraction without downloading metadata for every video.
  */
 
-const { spawn } = require('child_process');
+const { execFile } = require('child_process');
 const path = require('path');
 
 const YTDLP_PATH = process.env.YTDLP_PATH || 'yt-dlp';
@@ -25,51 +25,24 @@ function fetchPlaylist(playlistUrl) {
       '--print', '%(title)s|%(id)s',
       playlistUrl,
     ];
-    
+
     console.log(`[Playlist] Extracting: ${playlistUrl}`);
-    
-    const child = spawn(YTDLP_PATH, args);
-    let stdout = '';
-    let stderr = '';
 
-    child.stdout.on('data', data => stdout += data.toString());
-    child.stderr.on('data', data => stderr += data.toString());
-
-    const timeout = setTimeout(() => {
-      child.kill();
-      console.error('[Playlist timeout]');
-      resolve([]);
-    }, 60000); // Playlists can be large, 60s timeout
-
-    child.on('close', (code) => {
-      clearTimeout(timeout);
-      if (code !== 0) {
-        if (stderr.trim()) console.error('[Playlist Error]', stderr.trim());
+    execFile(YTDLP_PATH, args, { timeout: 60000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) {
+        if (stderr && stderr.trim()) console.error('[Playlist Error]', stderr.trim());
         return resolve([]);
       }
 
-      const lines = stdout.trim().split('\n');
-      const songs = lines
+      const songs = stdout.trim().split('\n')
         .map(line => {
           const parts = line.split('|');
-          if (parts.length >= 2) {
-            return {
-              title: parts[0],
-              url: `https://www.youtube.com/watch?v=${parts[1]}`
-            };
-          }
-          return null;
+          return parts.length >= 2 ? { title: parts[0], url: `https://www.youtube.com/watch?v=${parts[1]}` } : null;
         })
         .filter(Boolean);
 
       console.log(`[Playlist] Found ${songs.length} songs`);
       resolve(songs);
-    });
-
-    child.on('error', (err) => {
-      clearTimeout(timeout);
-      console.error('[Playlist spawn error]', err.message);
-      resolve([]);
     });
   });
 }
