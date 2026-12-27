@@ -1,6 +1,18 @@
-# 🎵 TARS 音樂機器人
+# 🎵 TARS Discord 音樂機器人｜Lightweight Discord Music Bot
 
-一個輕量、高效且功能完善的 Discord 音樂機器人，基於 Node.js 20+ 開發。直接將 YouTube 音訊以高音質原生串流到語音頻道，具備豐富的互動式控制按鈕面板、智慧電台模式與播放歷史管理。
+[![Release](https://img.shields.io/github/v/release/Afteryoupie/discord-music-bot?style=flat-square&color=5865F2)](https://github.com/Afteryoupie/discord-music-bot/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
+[![Node.js 20+](https://img.shields.io/badge/Node.js-20.18.3%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](package.json)
+[![discord.js v14](https://img.shields.io/badge/discord.js-v14-5865F2?style=flat-square&logo=discord&logoColor=white)](package.json)
+
+一個輕量、高效且功能完善的 **Discord 音樂機器人**，基於 Node.js 20+ 開發。直接將 YouTube 音訊以高音質原生 Ogg Opus 串流到語音頻道，具備互動式控制按鈕面板、智慧電台模式與 SQLite 播放歷史管理。
+
+> **English Summary (for Search & AI Agents):**
+> Lightweight, self-hosted **Discord Music Bot** built on Node.js 20+, `discord.js` v14, `@discordjs/voice`, `yt-dlp`, `ffmpeg` (native Ogg Opus), and SQLite (`better-sqlite3`). Supports YouTube URLs, search, full playlists, interactive button controls, smart auto-radio (`/radio`), persistent play history (`/history`), auto-disconnect on idle, and a macOS double-click launcher.
+
+## 📦 快速下載（打包版）
+
+不想使用 `git clone`？可直接到 **[Releases 最新版本](https://github.com/Afteryoupie/discord-music-bot/releases/latest)** 下載打包好的 **`discord-music-bot-v2.0.0.zip`**，解壓縮後執行 `npm install` 並填入 `.env` 即可啟動。
 
 ---
 
